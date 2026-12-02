@@ -6,6 +6,7 @@ import os
 import sqlite3
 import time
 import gzip
+from collections.abc import Iterator
 from functools import lru_cache
 
 import geopandas as gpd
@@ -22,6 +23,7 @@ from rasterio.windows import from_bounds
 from rio_tiler.io import Reader
 from shapely import union_all, wkt
 from shapely.geometry import box, MultiLineString, mapping
+from shapely.geometry.base import BaseGeometry
 from shapely.ops import transform
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -593,6 +595,16 @@ def get_combine_layers(db: Session, body: s.CombineLayersGeometryBody):
     logger.info(f'get_combine_layers 404 {time.time() - t}')
     return Response(status_code=status.HTTP_404_NOT_FOUND)
 
+def _polygonal_parts(geom: BaseGeometry) -> Iterator[BaseGeometry]:
+    if geom.is_empty:
+        return
+    if geom.geom_type in ('Polygon', 'MultiPolygon'):
+        yield geom
+    elif geom.geom_type == 'GeometryCollection':
+        for part in geom.geoms:
+            yield from _polygonal_parts(part)
+
+
 @lru_cache(maxsize=128)
 def _get_layer_contour_cached(layer_name: str, file_path: str, is_mbtile: bool, band: int = 1, file_mtime: float = 0.0):
     # file_mtime is intentionally part of the key to invalidate stale contours when source data changes.
@@ -628,9 +640,20 @@ def _get_layer_contour_cached(layer_name: str, file_path: str, is_mbtile: bool, 
 
                     if tile_df.empty:
                         continue
-                    valid_geoms = tile_df.geometry[~tile_df.geometry.isna() & ~tile_df.geometry.is_empty]
-                    if not valid_geoms.empty:
-                        tile_unions.append(union_all(valid_geoms.tolist(), grid_size=grid_size))
+                    geoms = tile_df.geometry[~tile_df.geometry.isna() & ~tile_df.geometry.is_empty]
+                    is_valid = geoms.is_valid
+                    union_inputs = geoms[is_valid].tolist()
+                    invalid_geoms = geoms[~is_valid]
+                    if not invalid_geoms.empty:
+                        for geom in invalid_geoms.make_valid():
+                            # A polygon repair can also return lines or points from collapsed edges.
+                            parts = list(_polygonal_parts(geom))
+                            if not parts:
+                                logger.warning('No polygonal parts after contour repair for layer %s, tile %s/%s/%s',
+                                               layer_name, z, x, y_xyz)
+                            union_inputs.extend(parts)
+                    if union_inputs:
+                        tile_unions.append(union_all(union_inputs, grid_size=grid_size))
         except sqlite3.Error:
             return {'layerName': layer_name, 'geometry': []}
 
