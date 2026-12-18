@@ -4,8 +4,6 @@ from urllib.parse import quote
 
 import httpx
 from fastmcp import FastMCP
-from starlette.requests import Request
-from starlette.responses import PlainTextResponse
 
 
 from guppy.config import config as cfg
@@ -14,11 +12,6 @@ from guppy.config import config as cfg
 mcp = FastMCP("Guppy MCP Server")
 
 logger = logging.getLogger(__name__)
-
-
-@mcp.custom_route("/health", methods=["GET"])
-async def health_check(request: Request) -> PlainTextResponse:
-    return PlainTextResponse("OK")
 
 
 @mcp.tool()

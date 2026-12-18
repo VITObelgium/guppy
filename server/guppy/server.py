@@ -1,5 +1,6 @@
 # coding: utf-8
 import logging
+import re
 import threading
 from contextlib import asynccontextmanager
 
@@ -16,6 +17,7 @@ from guppy.routes.auth_router import router as auth_router
 from guppy.routes.calculation_router import router as calculation_router
 from guppy.routes.data_router import router as data_router
 from guppy.routes.general_router import router as general_router
+from guppy.routes.health_router import router as health_router
 from guppy.routes.stats_router import router as stats_router
 from guppy.routes.tiles_router import router as tiles_router
 
@@ -66,7 +68,7 @@ scopes of this deployment are available from `GET {api_prefix}/auth/config`.
 OPENAPI_TAGS = [
     {"name": "admin", "description": "Upload and manage layers. Requires a bearer token."},
     {"name": "auth", "description": "Public authentication configuration for clients."},
-    {"name": "layer management", "description": "Layer metadata and health check. `DELETE /layers/delete` requires a bearer token."},
+    {"name": "layer management", "description": "Layer metadata. `DELETE /layers/delete` requires a bearer token."},
     {"name": "tiles", "description": "Raster, vector and COG tiles and layer overviews."},
     {"name": "data", "description": "Point, line, object and classification queries."},
     {"name": "stats", "description": "Statistics and classification of layers."},
@@ -116,9 +118,10 @@ app.include_router(stats_router, prefix=api_prefix)
 app.include_router(calculation_router, prefix=api_prefix)
 app.include_router(admin_router, prefix=api_prefix)
 app.include_router(auth_router, prefix=api_prefix)
+app.include_router(health_router, prefix=cfg.deploy.path)
 app.mount(f"{cfg.deploy.path}/mcp", mcp_app)
 
-instrumentator = Instrumentator()
+instrumentator = Instrumentator(excluded_handlers=[f"^{re.escape(cfg.deploy.path)}/health/"])
 instrumentator.instrument(app)
 instrumentator.expose(app, endpoint=f"{cfg.deploy.path}/metrics", include_in_schema=False)
 

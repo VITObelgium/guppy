@@ -48,11 +48,6 @@ def _get_nodata_for_band(src, band: int):
     return src.nodata
 
 
-def healthcheck(db: Session):
-    db.execute(text('SELECT 1'))
-    return 'OK'
-
-
 def get_stats_for_bbox(db: Session, layer_name: str, bbox_left: float, bbox_bottom: float, bbox_right: float, bbox_top: float, native: bool, band: int = 1):
     t = time.time()
     layer_model = db.query(m.LayerMetadata).filter_by(layer_name=layer_name).first()

@@ -25,8 +25,3 @@ def get_layer_mapping(layer_name: str, db: Session = Depends(get_db)):
 @router.delete("/layers/delete", description="Delete generated store for a specified layer.", dependencies=[Depends(require_auth)], responses=AUTH_RESPONSES)
 def delete_generated_store(layer: str):
     return endpoints_calc.delete_generated_store(layer)
-
-
-@router.get("/healthcheck", description="Check the health status of the service.")
-def healthcheck(db: Session = Depends(get_db)):
-    return endpoints.healthcheck(db=db)

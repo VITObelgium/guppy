@@ -239,9 +239,14 @@ Outside `/api`, the server also exposes:
 
 | Endpoint                | Description                                                       |
 |-------------------------|-------------------------------------------------------------------|
-| `{deploy}/metrics`      | Prometheus metrics                                                |
+| `{deploy}/health/live`  | Liveness check: `OK` while the process serves requests, no dependencies checked |
+| `{deploy}/health/ready` | Readiness check: `OK` when the database is reachable, `503` otherwise |
+| `{deploy}/metrics`      | Prometheus metrics (health checks are not counted)                |
 | `{deploy}/mcp/`         | MCP server (streamable HTTP); `{deploy}/mcp` redirects here       |
-| `{deploy}/mcp/health`   | MCP health check                                                  |
+
+Use `/health/live` for Kubernetes liveness probes and `/health/ready` for readiness probes, load balancers and the
+docker-compose healthcheck. Don't use `/health/ready` as a liveness probe: a database outage would then restart the
+container repeatedly.
 
 ### Layer overview PNG
 
@@ -283,7 +288,9 @@ segment is added automatically, so a deployment that set `GUPPY_DEPLOY_PATH=/api
 | `{deploy}/admin/upload/ui`, `/admin/layers`, `/admin/stats`, `/admin/map` | removed                        | —              |
 | `/favicon.ico`                                           | removed                                         | —              |
 | `{deploy}/admin/metrics`                                 | `{deploy}/metrics`                              | no             |
-| `{deploy}/mcp` (MCP), `{deploy}/health`                  | `{deploy}/mcp/`, `{deploy}/mcp/health`          | no             |
+| `{deploy}/mcp` (MCP)                                     | `{deploy}/mcp/`                                 | no             |
+| `{deploy}/health` (MCP health)                           | `{deploy}/health/live`                          | no             |
+| `{deploy}/healthcheck`                                   | `{deploy}/health/ready`                         | no             |
 | `{deploy}/docs`, `{deploy}` (OpenAPI JSON), `/redoc`     | `{deploy}/api/docs`, `{deploy}/api/openapi.json`, `{deploy}/api/redoc` | no |
-| `{deploy}/healthcheck`, `{deploy}/layers…`, `{deploy}/tiles/…`, … | `{deploy}/api/…` (same suffix)         | no             |
+| `{deploy}/layers…`, `{deploy}/tiles/…`, …                | `{deploy}/api/…` (same suffix)                  | no             |
 | —                                                        | `{deploy}/api/auth/config`                      | no             |
