@@ -12,6 +12,7 @@ from guppy.db.db_sync import initialize_db, keep_db_tables_in_sync
 from guppy.endpoints.tile_utils import save_request_counts, save_request_counts_timer
 from guppy.mcp_server import mcp
 from guppy.routes.admin_router import router as admin_router
+from guppy.routes.auth_router import router as auth_router
 from guppy.routes.calculation_router import router as calculation_router
 from guppy.routes.data_router import router as data_router
 from guppy.routes.general_router import router as general_router
@@ -87,6 +88,7 @@ app.include_router(data_router, prefix=api_prefix)
 app.include_router(stats_router, prefix=api_prefix)
 app.include_router(calculation_router, prefix=api_prefix)
 app.include_router(admin_router, prefix=api_prefix)
+app.include_router(auth_router, prefix=api_prefix)
 app.mount(f"{cfg.deploy.path}/mcp", mcp_app)
 
 instrumentator = Instrumentator()

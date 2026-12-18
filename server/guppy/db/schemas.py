@@ -254,3 +254,11 @@ class TileStatisticsSchema(CamelModel):
 
 class QueryParams(CamelModel):
     cql_filter: str
+
+
+class AuthConfigResponse(CamelModel):
+    client_id: str
+    tenant_id: str
+    authority: str
+    scopes: list[str]
+    auth_disabled: bool
