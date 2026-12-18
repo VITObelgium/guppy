@@ -19,6 +19,13 @@ bearer_scheme = HTTPBearer(
 _jwks_client: jwt.PyJWKClient | None = None
 _jwks_lock = threading.Lock()
 
+# OpenAPI documentation for the failure modes of require_auth
+AUTH_RESPONSES = {
+    401: {"description": "Missing, invalid or expired bearer token"},
+    403: {"description": "Valid token without the required app role"},
+    503: {"description": "Signing keys of the identity provider could not be retrieved"},
+}
+
 
 class AuthUnavailableError(Exception):
     """The identity provider's discovery document or signing keys could not be retrieved."""

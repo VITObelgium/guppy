@@ -48,13 +48,40 @@ async def lifespan(app: FastAPI):
     save_request_counts()
 
 
+API_DESCRIPTION = f"""
+A raster analyzer API.
+
+All REST endpoints live under `{api_prefix}`.
+
+### Authentication
+
+Most endpoints are public. Only the **admin** operations and `DELETE {api_prefix}/layers/delete` require a
+Microsoft Entra ID access token; they are marked with a lock icon.
+
+To try them here, obtain an access token for the scope `api://<client-id>/access_as_user`, click
+**Authorize** and paste the raw token (without the `Bearer ` prefix). The client ID, tenant ID, authority and
+scopes of this deployment are available from `GET {api_prefix}/auth/config`.
+"""
+
+OPENAPI_TAGS = [
+    {"name": "admin", "description": "Upload and manage layers. Requires a bearer token."},
+    {"name": "auth", "description": "Public authentication configuration for clients."},
+    {"name": "layer management", "description": "Layer metadata and health check. `DELETE /layers/delete` requires a bearer token."},
+    {"name": "tiles", "description": "Raster, vector and COG tiles and layer overviews."},
+    {"name": "data", "description": "Point, line, object and classification queries."},
+    {"name": "stats", "description": "Statistics and classification of layers."},
+    {"name": "calculations", "description": "Raster calculations."},
+]
+
 app = FastAPI(
     title="guppy",
-    description="A raster analyzer API",
+    description=API_DESCRIPTION,
+    openapi_tags=OPENAPI_TAGS,
     docs_url=f"{api_prefix}/docs",
     openapi_url=f"{api_prefix}/openapi.json",
     redoc_url=f"{api_prefix}/redoc",
     swagger_ui_oauth2_redirect_url=f"{api_prefix}/docs/oauth2-redirect",
+    swagger_ui_parameters={"persistAuthorization": True},
     lifespan=lifespan,
 )
 ALLOWED_METHODS = ["GET", "POST", "PUT", "DELETE"]

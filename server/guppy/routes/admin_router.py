@@ -2,7 +2,7 @@ from fastapi import Form, UploadFile, File, Depends, APIRouter
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
-from guppy.auth import require_auth
+from guppy.auth import AUTH_RESPONSES, require_auth
 from guppy.db.dependencies import get_db
 from guppy.db.schemas import TileStatisticsSchema, LayerMetadataPostBody
 from guppy.endpoints import endpoints_admin, endpoints_upload, endpoints_tiles
@@ -10,7 +10,8 @@ from guppy.endpoints import endpoints_admin, endpoints_upload, endpoints_tiles
 router = APIRouter(
     prefix="",
     tags=["admin"],
-    dependencies=[Depends(require_auth)]
+    dependencies=[Depends(require_auth)],
+    responses=AUTH_RESPONSES
 )
 
 
@@ -22,7 +23,7 @@ def upload_file(layerName: str = Form(...), layerLabel: str = Form(...), metadat
 
 
 @router.get("/{layer_name}/generate_db", description="Generate sqlite file for a mbtiles layer")
-def upload_file(layer_name: str, db: Session = Depends(get_db)):
+def generate_db(layer_name: str, db: Session = Depends(get_db)):
     return endpoints_upload.generate_sqlite_file(layer_name=layer_name, db=db)
 
 
