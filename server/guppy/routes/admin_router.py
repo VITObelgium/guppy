@@ -2,13 +2,15 @@ from fastapi import Form, UploadFile, File, Depends, APIRouter
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
+from guppy.auth import require_auth
 from guppy.db.dependencies import get_db
 from guppy.db.schemas import TileStatisticsSchema, LayerMetadataPostBody
 from guppy.endpoints import endpoints_admin, endpoints_upload, endpoints_tiles
 
 router = APIRouter(
     prefix="",
-    tags=["data upload"]
+    tags=["admin"],
+    dependencies=[Depends(require_auth)]
 )
 
 

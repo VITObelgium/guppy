@@ -480,9 +480,15 @@ def save_geotif_tiled_overviews(input_file: str, output_file: str, nodata: int) 
     return output_file
 
 
+def _auth_headers():
+    """Bearer header for the guarded Guppy endpoints, taken from the GUPPY_ACCESS_TOKEN environment variable."""
+    token = os.environ.get("GUPPY_ACCESS_TOKEN")
+    return {"Authorization": f"Bearer {token}"} if token else {}
+
+
 def send_file_to_guppy(server, file_path, data_path, layer_name, layer_label, max_zoom=15):
     url = f"https://{server}.marvintest.vito.be/guppy/api/layer/{layer_name}"
-    response = requests.delete(url)
+    response = requests.delete(url, headers=_auth_headers())
     print(response.status_code, response.text)
     url = f"https://{server}.marvintest.vito.be/guppy/api/upload"  # Update with your actual endpoint URL
     files = {"file": open(file_path, "rb")}
@@ -497,14 +503,14 @@ def send_file_to_guppy(server, file_path, data_path, layer_name, layer_label, ma
         "metadata": str({"max_zoom": max_zoom}),
     }
 
-    response = requests.post(url, data=data, files=files)
+    response = requests.post(url, data=data, files=files, headers=_auth_headers())
     print(response.status_code, response.text)
 
 
 def upload_layer(layer_name, file_path):
     url = "https://zmkempen.marvintest.vito.be/guppy/api/layer"  # Update with your actual endpoint URL
     body = {"layerName": layer_name, "label": layer_name, "filePath": file_path, "isRgb": False, "isMbtile": False}
-    response = requests.post(url, json=body)
+    response = requests.post(url, json=body, headers=_auth_headers())
     print(response.status_code, response.text)
 
 
