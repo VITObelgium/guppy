@@ -1,5 +1,5 @@
 from fastapi import Form, UploadFile, File, Depends, APIRouter
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from guppy.config import config as cfg
@@ -23,33 +23,6 @@ def upload_file(layerName: str = Form(...), layerLabel: str = Form(...), metadat
 @router.get("/{layer_name}/generate_db", description="Generate sqlite file for a mbtiles layer")
 def upload_file(layer_name: str, db: Session = Depends(get_db)):
     return endpoints_upload.generate_sqlite_file(layer_name=layer_name, db=db)
-
-
-@router.get("/upload/ui", description="simple UI to upload a  file (GeoTiff or Gpkg) to the server.")
-def read_index():
-    with open(f'guppy/html/upload.html', 'r', encoding='utf-8') as file:
-        file_content = file.read()
-
-    file_content = file_content.replace('$deploy_path$', cfg.deploy.path)
-    return HTMLResponse(content=file_content)
-
-
-@router.get("/layers", description="layers")
-def read_index():
-    with open(f'guppy/html/layers.html', 'r', encoding='utf-8') as file:
-        file_content = file.read()
-
-    file_content = file_content.replace('$deploy_path$', cfg.deploy.path)
-    return HTMLResponse(content=file_content)
-
-
-@router.get("/stats", description="stats")
-def read_index():
-    with open(f'guppy/html/statistics.html', 'r', encoding='utf-8') as file:
-        file_content = file.read()
-
-    file_content = file_content.replace('$deploy_path$', cfg.deploy.path)
-    return HTMLResponse(content=file_content)
 
 
 @router.delete("/layer/{layerName}", description="Delete a layer from the server.")
@@ -84,11 +57,3 @@ def get_tilestatsgpkg(layerName: str, db: Session = Depends(get_db)):
     gpkg_bytes = endpoints_tiles.get_tile_statistics_images(db=db, layer_name=layerName)
     return Response(gpkg_bytes, media_type="application/geopackage+sqlite3", headers={"Content-Disposition": f"attachment;filename={layerName}_stats.gpkg"})
 
-
-@router.get("/map", description="map")
-def read_index():
-    with open(f'guppy/html/map.html', 'r', encoding='utf-8') as file:
-        file_content = file.read()
-
-    file_content = file_content.replace('$deploy_path$', cfg.deploy.path)
-    return HTMLResponse(content=file_content)

@@ -5,7 +5,6 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
 from prometheus_fastapi_instrumentator import Instrumentator
 
 from guppy.config import config as cfg
@@ -76,11 +75,6 @@ def start_background_task():
     """
     thread = threading.Thread(target=save_request_counts_timer, daemon=True)
     thread.start()
-
-
-@app.get("/favicon.ico", include_in_schema=False)
-async def favicon():
-    return FileResponse("html/favicon.ico")
 
 
 app.include_router(general_router)
