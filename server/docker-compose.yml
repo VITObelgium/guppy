@@ -10,6 +10,12 @@ services:
       GUPPY_DATABASE_TYPE: sqlite
       GUPPY_CONTENT_PATH : /opt/guppy/server/data
       GUPPY_DATABASE_DB: /opt/guppy/server/data/guppydb.sqlite
+      # Local development only: disables token verification on guarded endpoints.
+      # Remove and configure the GUPPY_OIDC_* variables below for any shared or production deployment.
+      GUPPY_AUTH_DISABLED: "true"
+      # GUPPY_OIDC_TENANT_ID: <entra-tenant-id>
+      # GUPPY_OIDC_CLIENT_ID: <app-registration-client-id>
+      # GUPPY_OIDC_REQUIRED_ROLE: Guppy.Admin
     volumes:
       - guppy-data:/opt/guppy/server/data
 

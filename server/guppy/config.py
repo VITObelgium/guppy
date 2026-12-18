@@ -39,11 +39,26 @@ class _Geoserver:
 
 
 @dataclass(frozen=True)
+class _Oidc:
+    tenant_id: str
+    client_id: str
+    audience: str
+    scopes: tuple[str, ...]
+    authority: str
+    discovery_url: str
+    jwks_uri: str
+    required_role: str
+    leeway_seconds: int
+    auth_disabled: bool
+
+
+@dataclass(frozen=True)
 class _Config:
     deploy: _Deploy
     database: _Database
     guppy: _Guppy
     geoserver: _Geoserver
+    oidc: _Oidc
 
 
 default_deploy_path: str = ''
@@ -54,6 +69,74 @@ def sanitize_deploy_path(deploy_path: str) -> str:
     # Remove all leading and tailing slashes; an empty path means "deploy at the root"
     deploy_path = (deploy_path or '').strip('/')
     return '/' + deploy_path if deploy_path else ''
+
+
+_OIDC_ENV_VARS = {
+    'tenant_id': 'GUPPY_OIDC_TENANT_ID',
+    'client_id': 'GUPPY_OIDC_CLIENT_ID',
+    'audience': 'GUPPY_OIDC_AUDIENCE',
+    'scopes': 'GUPPY_OIDC_SCOPES',
+    'authority': 'GUPPY_OIDC_AUTHORITY',
+    'discovery_url': 'GUPPY_OIDC_DISCOVERY_URL',
+    'jwks_uri': 'GUPPY_OIDC_JWKS_URI',
+    'required_role': 'GUPPY_OIDC_REQUIRED_ROLE',
+    'leeway_seconds': 'GUPPY_OIDC_LEEWAY_SECONDS',
+    'auth_disabled': 'GUPPY_AUTH_DISABLED',
+}
+
+
+def _oidc_values_from_env(env: dict) -> dict:
+    return {key: env[var] for key, var in _OIDC_ENV_VARS.items() if var in env}
+
+
+def _parse_bool(value) -> bool:
+    if isinstance(value, bool):
+        return value
+    return str(value).strip().lower() in ('true', '1', 'yes')
+
+
+def _parse_scopes(value) -> tuple[str, ...]:
+    if not value:
+        return ()
+    if isinstance(value, str):
+        return tuple(value.split())
+    return tuple(str(scope).strip() for scope in value if str(scope).strip())
+
+
+def _build_oidc(values: dict) -> _Oidc:
+    def get(key: str) -> str:
+        value = values.get(key)
+        return str(value).strip() if value is not None else ''
+
+    tenant_id = get('tenant_id')
+    client_id = get('client_id')
+    auth_disabled = _parse_bool(values.get('auth_disabled', False))
+
+    if auth_disabled:
+        logger.warning("AUTHENTICATION DISABLED — do not use in production")
+    elif not tenant_id or not client_id:
+        raise SystemExit("OIDC not configured: set GUPPY_OIDC_TENANT_ID and GUPPY_OIDC_CLIENT_ID (or GUPPY_AUTH_DISABLED=true for local development)")
+
+    authority = get('authority') or (f"https://login.microsoftonline.com/{tenant_id}/v2.0" if tenant_id else '')
+    discovery_url = get('discovery_url') or (f"{authority.rstrip('/')}/.well-known/openid-configuration" if authority else '')
+    scopes = _parse_scopes(values.get('scopes')) or ((f"api://{client_id}/access_as_user",) if client_id else ())
+    try:
+        leeway_seconds = int(get('leeway_seconds') or 60)
+    except ValueError:
+        raise SystemExit("Invalid OIDC leeway_seconds '%s': must be an integer" % values.get('leeway_seconds'))
+
+    return _Oidc(
+        tenant_id=tenant_id,
+        client_id=client_id,
+        audience=get('audience') or client_id,
+        scopes=scopes,
+        authority=authority,
+        discovery_url=discovery_url,
+        jwks_uri=get('jwks_uri'),
+        required_role=get('required_role'),
+        leeway_seconds=leeway_seconds,
+        auth_disabled=auth_disabled,
+    )
 
 
 def parse_config_file(config_file: str) -> _Config:
@@ -87,7 +170,8 @@ def parse_config_file(config_file: str) -> _Config:
         ),
         guppy=_Guppy(size_limit=int(float(yml_data['guppy']['size_limit'])) if 'guppy' in yml_data and 'size_limit' in yml_data['guppy'] else 10000),
         geoserver=_Geoserver(username=yml_data['geoserver']['username'] if 'geoserver' in yml_data and 'username' in yml_data['geoserver'] else '',
-                             password=yml_data['geoserver']['password'] if 'geoserver' in yml_data and 'password' in yml_data['geoserver'] else '')
+                             password=yml_data['geoserver']['password'] if 'geoserver' in yml_data and 'password' in yml_data['geoserver'] else ''),
+        oidc=_build_oidc({**(yml_data.get('oidc') or {}), **_oidc_values_from_env(os.environ)}),
     )
 
 
@@ -131,7 +215,8 @@ if guppy_env_vars:
                 ),
                 guppy=_Guppy(size_limit=int(float(guppy_env_vars['GUPPY_SIZE_LIMIT'])) if 'GUPPY_SIZE_LIMIT' in guppy_env_vars else 10000),
                 geoserver=_Geoserver(username=guppy_env_vars['GUPPY_GEOSERVER_USER'] if 'GUPPY_GEOSERVER_USER' in guppy_env_vars else '',
-                                     password=guppy_env_vars['GUPPY_GEOSERVER_PASSWD'] if 'GUPPY_GEOSERVER_PASSWD' in guppy_env_vars else '')
+                                     password=guppy_env_vars['GUPPY_GEOSERVER_PASSWD'] if 'GUPPY_GEOSERVER_PASSWD' in guppy_env_vars else ''),
+                oidc=_build_oidc(_oidc_values_from_env(guppy_env_vars)),
             )
         except KeyError as key_error:
             raise SystemExit("Environment variable '%s' not found!" % key_error)
