@@ -1,13 +1,12 @@
 from fastapi import Depends, APIRouter, Query
 from sqlalchemy.orm import Session
 
-from guppy.config import config as cfg
 from guppy.db import schemas as s
 from guppy.db.dependencies import get_db
 from guppy.endpoints import endpoints, endpoints_calc
 
 router = APIRouter(
-    prefix=f"{cfg.deploy.path}",
+    prefix="",
     tags=["layer management"]
 )
 

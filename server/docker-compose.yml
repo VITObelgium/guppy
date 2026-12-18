@@ -5,9 +5,8 @@ services:
     ports:
       - "8080:8080"
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/guppy/healthcheck"]
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/healthcheck"]
     environment:
-      GUPPY_DEPLOY_PATH: /guppy
       GUPPY_DATABASE_TYPE: sqlite
       GUPPY_CONTENT_PATH : /opt/guppy/server/data
       GUPPY_DATABASE_DB: /opt/guppy/server/data/guppydb.sqlite

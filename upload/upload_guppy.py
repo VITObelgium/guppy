@@ -481,10 +481,10 @@ def save_geotif_tiled_overviews(input_file: str, output_file: str, nodata: int) 
 
 
 def send_file_to_guppy(server, file_path, data_path, layer_name, layer_label, max_zoom=15):
-    url = f"https://{server}.marvintest.vito.be/guppy/admin/layer/{layer_name}"
+    url = f"https://{server}.marvintest.vito.be/guppy/api/layer/{layer_name}"
     response = requests.delete(url)
     print(response.status_code, response.text)
-    url = f"https://{server}.marvintest.vito.be/guppy/admin/upload"  # Update with your actual endpoint URL
+    url = f"https://{server}.marvintest.vito.be/guppy/api/upload"  # Update with your actual endpoint URL
     files = {"file": open(file_path, "rb")}
     if data_path:
         files["data"] = open(data_path, "rb")
@@ -502,7 +502,7 @@ def send_file_to_guppy(server, file_path, data_path, layer_name, layer_label, ma
 
 
 def upload_layer(layer_name, file_path):
-    url = "https://zmkempen.marvintest.vito.be/guppy/admin/layer"  # Update with your actual endpoint URL
+    url = "https://zmkempen.marvintest.vito.be/guppy/api/layer"  # Update with your actual endpoint URL
     body = {"layerName": layer_name, "label": layer_name, "filePath": file_path, "isRgb": False, "isMbtile": False}
     response = requests.post(url, json=body)
     print(response.status_code, response.text)

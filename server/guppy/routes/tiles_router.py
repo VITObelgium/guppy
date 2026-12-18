@@ -4,13 +4,12 @@ from rio_tiler.colormap import cmap
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
-from guppy.config import config as cfg
 from guppy.db.dependencies import get_db
 from guppy.db.schemas import QueryParams
 from guppy.endpoints import endpoints_overview, endpoints_rio_tiler, endpoints_tiles
 
 router = APIRouter(
-    prefix=f"{cfg.deploy.path}/tiles",
+    prefix="/tiles",
     tags=["tiles"]
 )
 

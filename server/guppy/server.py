@@ -21,6 +21,8 @@ from guppy.routes.tiles_router import router as tiles_router
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
+api_prefix = cfg.deploy.api_prefix
+
 initialize_db()
 
 keep_db_tables_in_sync()
@@ -48,8 +50,10 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="guppy",
     description="A raster analyzer API",
-    docs_url=f"{cfg.deploy.path}/docs",
-    openapi_url=f"{cfg.deploy.path}",
+    docs_url=f"{api_prefix}/docs",
+    openapi_url=f"{api_prefix}/openapi.json",
+    redoc_url=f"{api_prefix}/redoc",
+    swagger_ui_oauth2_redirect_url=f"{api_prefix}/docs/oauth2-redirect",
     lifespan=lifespan,
 )
 ALLOWED_METHODS = ["GET", "POST", "PUT", "DELETE"]
@@ -77,12 +81,12 @@ def start_background_task():
     thread.start()
 
 
-app.include_router(general_router)
-app.include_router(tiles_router)
-app.include_router(data_router)
-app.include_router(stats_router)
-app.include_router(calculation_router)
-app.include_router(admin_router)
+app.include_router(general_router, prefix=api_prefix)
+app.include_router(tiles_router, prefix=api_prefix)
+app.include_router(data_router, prefix=api_prefix)
+app.include_router(stats_router, prefix=api_prefix)
+app.include_router(calculation_router, prefix=api_prefix)
+app.include_router(admin_router, prefix=api_prefix)
 app.mount(f"{cfg.deploy.path}", mcp_app)
 
 instrumentator = Instrumentator()

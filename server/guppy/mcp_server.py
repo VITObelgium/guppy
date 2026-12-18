@@ -34,9 +34,9 @@ async def get_layers(limit: int = 100, offset: int = 0, filter_query: str = None
         filter_query: Optional SQL-like filter string (e.g., 'layer_name LIKE "%example%"').
                      If you just provide a keyword (e.g., 'geology'), it will automatically be converted to a LIKE filter on layer_name.
     """
-    # Use the configured deploy path and assuming it's running on localhost in the container
+    # Use the configured API prefix and assume the API is reachable as 'guppy' inside the container network
     # Port 8080 is what is exposed and used in CMD in Dockerfile
-    base_url = f"http://guppy:8080{cfg.deploy.path}"
+    base_url = f"http://guppy:8080{cfg.deploy.api_prefix}"
     url = f"{base_url}/layers"
 
     # Handle simple keyword filters by converting them to SQL-like LIKE clauses
@@ -96,7 +96,7 @@ async def get_layer_stats(layer_name: str, wkt_geometry: str, srs: str = "EPSG:4
         wkt_geometry: The geometry in WKT format (e.g., 'POLYGON((...))').
         srs: The spatial reference system of the WKT geometry (default: 'EPSG:4326').
     """
-    base_url = f"http://guppy:8080{cfg.deploy.path}"
+    base_url = f"http://guppy:8080{cfg.deploy.api_prefix}"
     url = f"{base_url}/layers/{layer_name}/stats"
 
     payload = {
@@ -131,7 +131,7 @@ async def get_layer_classification(layer_name: str, wkt_geometry: str, srs: str 
         srs: The spatial reference system of the WKT geometry (default: 'EPSG:4326').
         all_touched: Whether to include all pixels that touch the geometry (default: False).
     """
-    base_url = f"http://guppy:8080{cfg.deploy.path}"
+    base_url = f"http://guppy:8080{cfg.deploy.api_prefix}"
     url = f"{base_url}/layers/{layer_name}/classification"
 
     payload = {

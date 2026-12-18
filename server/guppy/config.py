@@ -22,6 +22,10 @@ class _Deploy:
     path: str
     content: str
 
+    @property
+    def api_prefix(self) -> str:
+        return f"{self.path}/api"
+
 
 @dataclass(frozen=True)
 class _Guppy:
@@ -42,14 +46,14 @@ class _Config:
     geoserver: _Geoserver
 
 
-default_deploy_path: str = '/api'
+default_deploy_path: str = ''
 default_content_path: str = '/content'
 
 
 def sanitize_deploy_path(deploy_path: str) -> str:
-    # Remove all leading and tailing slashes
-    deploy_path = deploy_path.lstrip('/').rstrip('/')
-    return '/' + deploy_path
+    # Remove all leading and tailing slashes; an empty path means "deploy at the root"
+    deploy_path = (deploy_path or '').strip('/')
+    return '/' + deploy_path if deploy_path else ''
 
 
 def parse_config_file(config_file: str) -> _Config:
@@ -62,6 +66,7 @@ def parse_config_file(config_file: str) -> _Config:
     with yml_file:
         yml_data = yaml.load(yml_file, Loader=yaml.SafeLoader)
     logger.info(" OK")
+    yml_data['deploy'] = yml_data.get('deploy') or {}
     if 'path' not in yml_data['deploy']:
         yml_data['deploy']['path'] = default_deploy_path
     if 'content' not in yml_data['deploy']:

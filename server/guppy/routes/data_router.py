@@ -2,13 +2,12 @@ from fastapi import Depends, APIRouter
 from fastapi.responses import ORJSONResponse
 from sqlalchemy.orm import Session
 
-from guppy.config import config as cfg
 from guppy.db import schemas as s
 from guppy.db.dependencies import get_db
 from guppy.endpoints import endpoints
 
 router = APIRouter(
-    prefix=f"{cfg.deploy.path}/layers",
+    prefix="/layers",
     tags=["data"]
 )
 
