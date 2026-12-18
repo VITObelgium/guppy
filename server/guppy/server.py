@@ -27,7 +27,7 @@ initialize_db()
 
 keep_db_tables_in_sync()
 
-mcp_app = mcp.http_app(path='', stateless_http=True, json_response=True)
+mcp_app = mcp.http_app(path='/', stateless_http=True, json_response=True)
 
 
 @asynccontextmanager
@@ -87,11 +87,11 @@ app.include_router(data_router, prefix=api_prefix)
 app.include_router(stats_router, prefix=api_prefix)
 app.include_router(calculation_router, prefix=api_prefix)
 app.include_router(admin_router, prefix=api_prefix)
-app.mount(f"{cfg.deploy.path}", mcp_app)
+app.mount(f"{cfg.deploy.path}/mcp", mcp_app)
 
 instrumentator = Instrumentator()
 instrumentator.instrument(app)
-instrumentator.expose(app, endpoint=f"{cfg.deploy.path}/admin/metrics")
+instrumentator.expose(app, endpoint=f"{cfg.deploy.path}/metrics", include_in_schema=False)
 
 # if __name__ == "__main__":
 #     uvicorn.run(app, port=5000)
